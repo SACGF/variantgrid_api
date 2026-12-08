@@ -1,3 +1,13 @@
+## [1.13.0] - 2026-12-08
+
+### Added
+
+- [`ServerFeature.PLOIDY_VCF`](https://github.com/SACGF/variantgrid_api/issues/55) (`"ploidy_vcf"`) - the server imports a DRAGEN ploidy VCF (`<sample>.ploidy.vcf.gz`) as whole-chromosome calls (a trisomy is one variant, found by "trisomy 21") and reads its header's sex karyotype into the detected sex of every sample from the same sequencing sample. Needs a server at or after SACGF/variantgrid#2992. Send it as one more `SingleSampleVCF` in `SequencingFile.vcf_files`, with its own `VariantCaller`, only when `api.supports(ServerFeature.PLOIDY_VCF)`; `upload_file(..., required_features=[ServerFeature.PLOIDY_VCF])` does the same check for a one-off upload. An older server with `symbolic_alts` stores a trisomy as a chromosome-long `<DUP>`. README: new "DRAGEN ploidy VCF" section. `MockVariantGridAPI`'s default capabilities include it.
+
+### Changed
+
+- [`vg_api annotate_vcf --wait` timeout](https://github.com/SACGF/variantgrid_api/issues/52): when `--timeout` runs out before annotation finishes, `vg_api` now says the file is still annotating and to run the same command again later, and exits with 3 (pending). Before, it crashed with a `TimeoutError` traceback. With `--verbose` the last upload status is logged to stderr. No server change needed.
+
 ## [1.12.0] - 2026-11-16
 
 ### Added
