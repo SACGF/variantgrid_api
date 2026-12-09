@@ -163,6 +163,33 @@ Where the fallback isn't simply "do nothing", branch on `api.supports("feature")
 `api.accepts_upload("file_type")`. `api.capabilities.version` is useful for logging which server you reached.
 For tests, `MockVariantGridAPI(capabilities=ServerCapabilities.LEGACY)` behaves like an old server.
 
+## DRAGEN ploidy VCF
+
+DRAGEN's `<sample>.ploidy.vcf.gz` (one whole-chromosome call per chromosome, and the estimated sex karyotype in its
+header) is sent as one more VCF off the sample's BAM, with its own variant caller - the server keeps one VCF per
+sequencing sample and caller. Upload it only to a server that reports `ploidy_vcf` (SACGF/variantgrid#2992): there
+a trisomy is a whole-chromosome variant ("trisomy 21" in search) and the sex karyotype becomes the detected sex of
+the sample's other VCFs too. An older server stores a trisomy as a chromosome-long `<DUP>`.
+
+```
+from variantgrid_api.data_models import ServerFeature, SequencingFile, SingleSampleVCF, VariantCaller
+
+small_variants = SingleSampleVCF(path=f"{sample}.hard-filtered.vcf.gz",
+                                 variant_caller=VariantCaller(name="dragen", version="4.2.7"))
+vcf_files = [small_variants]
+if api.supports(ServerFeature.PLOIDY_VCF):
+    vcf_files.append(SingleSampleVCF(path=f"{sample}.ploidy.vcf.gz",
+                                     variant_caller=VariantCaller(name="dragen_ploidy", version="4.2.7")))
+api.create_sequencing_data(sample_sheet_lookup, [SequencingFile(sample_name=sample, alignment_files=[bam],
+                                                                vcf_files=vcf_files)])
+for vcf_file in vcf_files:
+    api.upload_file(vcf_file.path)  # path links it to its SingleSampleVCF
+```
+
+Register it only when the server reports the feature, as above: a registered VCF that is never uploaded leaves the
+sample waiting for it. For a one-off upload outside SeqAuto, `required_features` does the check:
+`api.upload_file("sample.ploidy.vcf.gz", path=None, required_features=[ServerFeature.PLOIDY_VCF])`.
+
 ## DRAGEN TSO 500 run-level files
 
 A TSO 500 run's `CombinedVariantOutput.tsv` (the pair's TMB / MSI / GIS) and `MetricsOutput.tsv` (library QC)

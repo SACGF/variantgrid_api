@@ -531,6 +531,10 @@ class ServerFeature(_ServerName):
     # Imports VCFs with symbolic alts (<DEL>, <DUP>, <INV>, <CNV>) as structural variants - VG4, not VG3
     # (SACGF/variantgrid#2732). Gene-level files have their own UploadFileType instead
     SYMBOLIC_ALTS = "symbolic_alts"
+    # Imports a DRAGEN ploidy VCF as whole-chromosome calls and the sample's sex karyotype, shared with the small
+    # variant VCF's sample of the same sequencing sample (SACGF/variantgrid#2992). A server with only symbolic_alts
+    # stores a trisomy as a chromosome-long <DUP>
+    PLOIDY_VCF = "ploidy_vcf"
 
 
 class UploadFileType(_ServerName):
